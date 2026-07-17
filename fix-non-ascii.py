@@ -111,9 +111,12 @@ def _format_replacement_table() -> str:
             char_name = unicodedata.name(unicode_char)
             char_repr = f'"\\N{{{char_name}}}"'
         except ValueError:
-            # Fallback to Unicode escape sequence if no name is available
-            char_repr = f'"\\u{ord(unicode_char):04x}"'
-
+            # Fallback to a Unicode escape sequence if no name is available
+            codepoint = ord(unicode_char)
+            escape = (
+                f"\\u{codepoint:04X}" if codepoint <= 0xFFFF else f"\\U{codepoint:08X}"
+            )
+            char_repr = f'"{escape}"'
         replacement_repr = repr(replacement)
         lines.append(f"    {char_repr}: {replacement_repr},")
 
