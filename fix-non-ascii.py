@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Optional
 
@@ -45,6 +46,7 @@ _REPLACEMENTS: dict[str, str] = {
     "\u201c": '"',
     "\u201d": '"',
     "\u2026": "...",
+    "\u2500": "-",
     "\u2190": "<-",
     "\u2192": "->",
     "\u21d0": "<=",
@@ -104,6 +106,27 @@ def process_file(path: Path) -> tuple[bool, list[str]]:
     return modified, errors
 
 
+def _format_replacement_table() -> str:
+    """Format the replacement table as a Python dict using Unicode named specifiers."""
+    lines = ["{"]  # opening brace
+    for unicode_char, replacement in _REPLACEMENTS.items():
+        try:
+            char_name = unicodedata.name(unicode_char)
+            char_repr = f'"\\N{{{char_name}}}"'
+        except ValueError:
+            # Fallback to a Unicode escape sequence if no name is available
+            codepoint = ord(unicode_char)
+            escape = (
+                f"\\u{codepoint:04X}" if codepoint <= 0xFFFF else f"\\U{codepoint:08X}"
+            )
+            char_repr = f'"{escape}"'
+        replacement_repr = repr(replacement)
+        lines.append(f"    {char_repr}: {replacement_repr},")
+
+    lines.append("}")
+    return "\n".join(lines)
+
+
 def _build_parser():
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -115,11 +138,20 @@ def _build_parser():
         metavar="FILE",
         help="source files to check and fix",
     )
+    parser.add_argument(
+        "--print-table",
+        action="store_true",
+        help="print the replacement table as a Python dict with Unicode named specifiers",
+    )
     return parser
 
 
 def main(argv: Optional[list[str]] = None) -> int:
     args = _build_parser().parse_args(argv)
+
+    if args.print_table:
+        print(_format_replacement_table())
+        return 0
 
     result = 0
     for filename in args.filenames:
