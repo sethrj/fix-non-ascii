@@ -35,6 +35,7 @@ _UTF8_BOM = b"\xef\xbb\xbf"
 # Mapping of Unicode characters to ASCII replacements.
 _REPLACEMENTS: dict[str, str] = {
     "\u00d7": "x",
+    "\u00b2": "^2",
     "\u00b3": "^3",
     "\u2010": "-",
     "\u2011": "-",
